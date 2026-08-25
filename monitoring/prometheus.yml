@@ -1,0 +1,10 @@
+# Prometheus scrape config (M5). Points at the inference-api's /metrics
+# endpoint, which prometheus-fastapi-instrumentator exposes automatically
+# (request counts, latency histograms, status codes, etc.).
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: "cats-vs-dogs-inference-api"
+    static_configs:
+      - targets: ["inference-api:8000"]

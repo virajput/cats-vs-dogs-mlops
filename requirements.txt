@@ -1,0 +1,33 @@
+# --- Core ML ---
+torch==2.6.0
+torchvision==0.21.0
+numpy==2.2.1
+pillow==11.1.0
+scikit-learn==1.6.0
+matplotlib==3.10.0
+
+# --- Experiment tracking (M1) ---
+mlflow==2.19.0
+
+# --- Inference service (M2) ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+python-multipart==0.0.20
+
+# --- Monitoring (M5) ---
+prometheus-fastapi-instrumentator==7.0.0
+
+# --- Data versioning (M1) ---
+dvc==3.59.0
+pathspec==0.12.1  # pin: some environments resolve an unrelated legacy "pathspec" 1.x that breaks dvc
+
+# --- Dataset download (optional, real Kaggle data) ---
+kaggle==1.6.17
+
+# --- Testing (M3) ---
+pytest==8.3.4
+httpx==0.28.1
+
+# --- Post-deploy performance check script (M5) ---
+requests==2.32.3

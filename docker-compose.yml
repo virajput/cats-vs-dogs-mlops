@@ -1,0 +1,30 @@
+# Deployment target for M4 (CD) and the monitoring stack for M5.
+# `docker compose up -d` (or the CD pipeline running the same command)
+# stands up:
+#   - inference-api : the containerized model service (M2 image)
+#   - prometheus     : scrapes inference-api's /metrics endpoint (M5)
+services:
+  inference-api:
+    build: .
+    image: ${IMAGE_NAME:-cats-vs-dogs-api}:${IMAGE_TAG:-latest}
+    container_name: cats-vs-dogs-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: cats-vs-dogs-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - inference-api
+    restart: unless-stopped

@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# MLflow local tracking store (kept out of git; mlruns are experiment logs, not source)
+mlruns/
+mlruns.db
+
+# DVC-tracked data/model binaries: git tracks only the .dvc pointer files
+# (data/raw and data/processed are additionally covered by the
+# auto-generated data/.gitignore that `dvc add` wrote).
+/data/.kaggle_download/
+
+# Local DVC remote (acts like an S3 bucket, but on disk) -- not source, not portable
+/.dvc-storage/
+
+# Kaggle credentials must never be committed
+kaggle.json
+
+*.egg-info/
+.ipynb_checkpoints/
