@@ -1,0 +1,5 @@
+outs:
+- md5: 7e2ff8103ff7ba036e9805eeee50bafc
+  size: 1711644
+  hash: md5
+  path: baseline_cnn.pt
