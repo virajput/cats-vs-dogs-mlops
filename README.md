@@ -2,9 +2,7 @@
 
 This is the single, linear walkthrough for running the entire assignment
 — M1 through M5 — on a fresh checkout, in the order the assignment asks
-for it. For *why* each piece is built the way it is, see the per-module
-docs linked from [docs/00_overview.md](docs/00_overview.md); this document
-is the *how*, not the *why*.
+for it. 
 
 Total time: ~15-20 minutes locally (training is CPU, a few minutes),
 plus however long you let GitHub Actions run if you push to a repo.
