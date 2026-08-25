@@ -1,0 +1,118 @@
+name: CI/CD
+
+# M3: on every push/PR -> checkout, install deps, run unit tests, build image.
+# On push to main only -> also push the image to GHCR (M3) and run the CD
+# job below, which pulls that image and deploys it via Docker Compose,
+# then runs a smoke test and fails the pipeline if it doesn't pass (M4).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: pytest -v
+
+  build-and-push:
+    name: Build & push Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image-name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: image-name
+        run: echo "image=${REGISTRY}/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build image
+        run: |
+          docker build \
+            -t ${{ steps.image-name.outputs.image }}:${{ github.sha }} \
+            -t ${{ steps.image-name.outputs.image }}:latest \
+            .
+
+      - name: Push image (main branch only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push ${{ steps.image-name.outputs.image }}:${{ github.sha }}
+          docker push ${{ steps.image-name.outputs.image }}:latest
+
+  deploy:
+    name: Deploy & smoke test (CD)
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull new image from the registry
+        env:
+          IMAGE_NAME: ${{ needs.build-and-push.outputs.image }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker compose pull inference-api
+
+      - name: Deploy / update the running service
+        env:
+          IMAGE_NAME: ${{ needs.build-and-push.outputs.image }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker compose up -d
+
+      - name: Install smoke-test dependencies
+        run: pip install pillow
+
+      - name: Run smoke tests (health check + prediction)
+        run: bash scripts/run_smoke_tests.sh
+
+      - name: Show service logs on failure
+        if: failure()
+        env:
+          IMAGE_NAME: ${{ needs.build-and-push.outputs.image }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker compose logs
+
+      - name: Tear down
+        if: always()
+        env:
+          IMAGE_NAME: ${{ needs.build-and-push.outputs.image }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker compose down
